@@ -174,11 +174,13 @@
     });
 
     // Resultats de Catalunya i distribució dels centres per àrea
-    var catP = p && m.qs.some(function (q) { return c.val(s, p, 'CAT', q) != null; });
-    var head6 = [th('Pregunta', { align: 'left' }), th('Catalunya ' + y)].concat(catP ? [th('Catalunya ' + p), th('Dif.')] : []).concat(hasOffY ? [th('RSBMN oficial ' + y)] : []).concat([th('Centres en excel·lència'), th('Centres estàndard'), th('Centres en millora')]);
+    // Catalunya es compara amb el seu any anterior encara que els centres no tinguin aquella edició (p. ex. AP 2025)
+    var pc = p || m.years.filter(function (x) { return x < y && m.qs.some(function (q) { return c.val(s, x, 'CAT', q) != null; }); })[0] || null;
+    var catP = pc && m.qs.some(function (q) { return c.val(s, pc, 'CAT', q) != null; });
+    var head6 = [th('Pregunta', { align: 'left' }), th('Catalunya ' + y)].concat(catP ? [th('Catalunya ' + pc), th('Dif.')] : []).concat(hasOffY ? [th('RSBMN oficial ' + y)] : []).concat([th('Centres en excel·lència'), th('Centres estàndard'), th('Centres en millora')]);
     function zc(q) { var vs = c.cvals(s, y, K, q), o = { g: 0, a: 0, r: 0 }; vs.forEach(function (x) { o[c.sem(q, x.v)]++; }); o.n = vs.length; return o; }
     var rows6 = m.qs.map(function (q) {
-      var a = c.val(s, y, 'CAT', q), b = p ? c.val(s, p, 'CAT', q) : null, z = zc(q), dd = c.comparable(s, q) ? d(a, b) : null;
+      var a = c.val(s, y, 'CAT', q), b = pc ? c.val(s, pc, 'CAT', q) : null, z = zc(q), dd = c.comparable(s, q) ? d(a, b) : null;
       var row = [qCell(q), semCell(q, a)];
       if (catP) row.push(plain(c.fmt(q, b), { color: MUTED }), plain(c.fmtD(q, dd), { color: dCol(q, dd), bold: true }));
       if (hasOffY) row.push(semCell(q, c.off(s, y, q)));
@@ -186,7 +188,7 @@
       return row;
     });
     balance(rows6, 13).forEach(function (part, i, all) {
-      var sl = slide('Resultats ' + y + (catP ? ' i comparativa amb ' + p : '') + (all.length > 1 ? ' (' + (i + 1) + '/' + all.length + ')' : ''), 'Catalunya i centres');
+      var sl = slide('Resultats ' + y + (catP ? ' i comparativa amb ' + pc : '') + (all.length > 1 ? ' (' + (i + 1) + '/' + all.length + ')' : ''), 'Catalunya i centres');
       var fixed = (catP ? 3.4 : 1.2) + (hasOffY ? 1.2 : 0) + 3.6;
       sl.addTable([head6].concat(part), Object.assign({}, tblBase, { colW: [12.33 - fixed, 1.2].concat(catP ? [1.2, 1.0] : []).concat(hasOffY ? [1.2] : []).concat([1.2, 1.2, 1.2]), rowH: fitRows(part.length + 1, 0.5, 5.25), fontSize: 10 }));
       legend(sl);

@@ -211,14 +211,18 @@
   function invalidate() { cache = {}; }
   function meta(s) {
     if (cache['m' + s]) return cache['m' + s];
-    var ys = {}, ks = {}, qs = {};
+    var ys = {}, ks = {}, qs = {}, cy = {};
     var pre = s + '|';
     Object.keys(S.records).forEach(function (key) {
       if (key.indexOf(pre) !== 0) return;
       var p = key.split('|'); ys[p[1]] = 1; ks[p[2]] = 1; qs[p[3]] = 1;
+      if (S.centres[p[2]] && S.centres[p[2]].type === 'centre') cy[p[1]] = 1;
     });
+    var desc = function (o) { return Object.keys(o).map(Number).sort(function (a, b) { return b - a; }); };
     var m = {
-      years: Object.keys(ys).map(Number).sort(function (a, b) { return b - a; }),
+      years: desc(ys),
+      // Edicions amb dades de centres (p. ex. a l'AP 2025 només hi ha Catalunya: no és una edició per centre)
+      cyears: desc(cy),
       keys: Object.keys(ks), qs: Object.keys(qs).sort(qSort)
     };
     m.centres = m.keys.filter(function (k) { return S.centres[k] && S.centres[k].type === 'centre'; }).sort(centreSort);
@@ -259,7 +263,7 @@
   }
   function curCicle(s) { var m = meta(s); return UI.cicle && cicleList(s).indexOf(UI.cicle) >= 0 ? UI.cicle : (UI.prev || UI.year || m.years[0]); }
   function cicleList(s) {
-    var ys = meta(s).years.slice();
+    var mm = meta(s), ys = (mm.cyears.length ? mm.cyears : mm.years).slice();
     S.objectives.forEach(function (o) { if (o.study === s && ys.indexOf(+o.cicle) < 0) ys.push(+o.cicle); });
     return ys.sort(function (a, b) { return b - a; });
   }
@@ -436,7 +440,7 @@
     if (!m.years.length) { p.innerHTML = emptyStudy(s); bindEmpty(); return; }
     if (m.years.indexOf(UI.year) < 0) UI.year = m.years[0];
     if (UI.prev != null && (m.years.indexOf(UI.prev) < 0 || UI.prev >= UI.year)) UI.prev = null;
-    if (UI.prev == null && !UI.prevNone) UI.prev = m.years.filter(function (y) { return y < UI.year; })[0] || null;
+    if (UI.prev == null && !UI.prevNone) UI.prev = (m.cyears.length ? m.cyears : m.years).filter(function (y) { return y < UI.year; })[0] || null;
     if (UI.sector && m.sectors.indexOf(UI.sector) < 0) UI.sector = '';
     if (!UI.mxYears) UI.mxYears = UI.prev ? [UI.prev] : [];
     UI.mxYears = UI.mxYears.filter(function (y) { return y < UI.year && m.years.indexOf(y) >= 0; });
@@ -468,7 +472,7 @@
     $('#studies').innerHTML = '<button type="button" class="study-tab overview' + (UI.study === 'ALL' ? ' active' : '') + '" data-st="ALL">' + icon('ALL') + '<span class="tx"><span class="code">RSBMN · tots els estudis</span><span class="nm">Visió global</span></span></button>' + STUDIES.map(function (st) {
       var m = meta(st.id), has = m.years.length > 0;
       return '<button type="button" class="study-tab' + (UI.study === st.id ? ' active' : '') + (has ? '' : ' empty') + '" data-st="' + st.id + '">' + icon(st.id) +
-        '<span class="tx"><span class="code">' + st.id + (has ? ' · ' + m.years.join('/') : ' · sense dades') + '</span><span class="nm">' + esc(st.name) + '</span></span></button>';
+        '<span class="tx"><span class="code">' + st.id + (has ? ' · ' + (m.cyears.length ? m.cyears : m.years).join('/') : ' · sense dades') + '</span><span class="nm">' + esc(st.name) + '</span></span></button>';
     }).join('');
     $all('.study-tab').forEach(function (b) { b.onclick = function () { openStudy(b.dataset.st); }; });
   }
@@ -1259,7 +1263,7 @@
     return STUDIES.map(function (st) {
       var m = meta(st.id);
       if (!m.years.length) return { st: st, empty: true };
-      var y = m.years[0], pv = m.years[1] || null, K = m.active;
+      var cys = m.cyears.length ? m.cyears : m.years, y = m.years[0], pv = cys.filter(function (x) { return x < y; })[0] || null, K = m.active;
       var dist = { r: 0, a: 0, g: 0 };
       K.forEach(function (k) { m.qs.forEach(function (q) { var v = val(st.id, y, k, q); if (v != null) dist[sem(q, v)]++; }); });
       var tot = dist.r + dist.a + dist.g;
