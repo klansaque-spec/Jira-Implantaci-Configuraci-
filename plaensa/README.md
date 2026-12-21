@@ -1,6 +1,6 @@
 # Quadre de comandament PLAENSA · RSBMN
 
-Fitxer únic: **`PLAENSA_quadre_comandament.html`** (amb el logo /Salut · Generalitat de la plantilla corporativa, a `assets/`). S'obre amb doble clic (Chrome/Edge) i funciona sense connexió: les llibreries (SheetJS, Chart.js, PptxGenJS) i les dades AEA 2026 vs 2024 hi van incrustades.
+Fitxer únic: **`PLAENSA_quadre_comandament.html`** (amb el logo /Salut · Generalitat de la plantilla corporativa, a `assets/`). S'obre amb doble clic (Chrome/Edge) i funciona sense connexió: les llibreries (SheetJS, Chart.js, PptxGenJS) i les dades AEA 2026 vs 2024 i Atenció primària 2026 (92 ABS de la RSBMN) hi van incrustades.
 
 ## Què fa
 - **Visió global**: titulars entre estudis, una targeta per estudi i el rang de centres davant de Catalunya.
@@ -24,4 +24,4 @@ Les càrregues, la configuració (sectors, CPR, transversals) i les accions es g
 cd plaensa && npm install && npm run build
 # versió sense logos institucionals: node build.js sortida.html --no-logo
 ```
-Codi font a `src/` (`parser.js` lector d'Excel, `app.js` quadre, `pptx.js` presentació, `app.css`, `shell.html`). Les dades incrustades provenen de `dades/AEA_2026_2024_DOC_DE_TREBALL.xlsx`.
+Codi font a `src/` (`parser.js` lector d'Excel, `app.js` quadre, `pptx.js` presentació, `app.css`, `shell.html`). Les dades incrustades provenen de `dades/AEA_2026_2024_DOC_DE_TREBALL.xlsx` i de `dades/AP_2026_RSBMN_PLAENSA.xlsx` (plantilla llarga extreta de la presentació oficial *PLAENSA Atenció primària resultats globals 2026 DEF*: Catalunya 2025–2026, RSBMN oficial 2026, 92 ABS amb n=80 i la significació oficial respecte a Catalunya; el sector de cada ABS s'ha assignat per municipi i es pot revisar a Configuració).

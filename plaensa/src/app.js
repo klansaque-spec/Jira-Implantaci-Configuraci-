@@ -21,7 +21,10 @@
   // Dimensions del qüestionari (validació del qüestionari AEA 2026)
   var DIMS = {
     AEA: [['Accessibilitat', ['P1', 'P2', 'P3']], ['Informació', ['P11', 'P12', 'P18']], ['Tracte', ['P7', 'P8', 'P9', 'P10', 'P13', 'P14', 'P15']],
-      ['Confort', ['P4', 'P5', 'P6']], ['Coordinació', ['P16', 'P17', 'P19']], ['Satisfacció i fidelitat', ['P101', 'P102']]]
+      ['Confort', ['P4', 'P5', 'P6']], ['Coordinació', ['P16', 'P17', 'P19']], ['Satisfacció i fidelitat', ['P101', 'P102']]],
+    // Agrupació de l'informe oficial PLAENSA Atenció primària 2026
+    AP: [['Accessibilitat', ['P1', 'P2', 'P3', 'P18']], ['Informació', ['P9', 'P10', 'P16']], ['Tracte i professionals', ['P6', 'P7', 'P8', 'P11', 'P12', 'P13', 'P14', 'P15', 'P19']],
+      ['Entorn', ['P4', 'P5']], ['Coordinació', ['P17']], ['Resultat en salut', ['P20']], ['Satisfacció i fidelitat', ['P101', 'P102']]]
   };
   // Objectius ja fixats a la presentació PLAENSA RSBMN AEA 2026
   var DEFAULT_OBJ = [
@@ -30,6 +33,9 @@
     { study: 'AEA', cicle: 2024, tipus: 'trans', scope: 'regio', target: '', q: 'P18', origen: 'Presentació AEA 2026' },
     { study: 'AEA', cicle: 2026, tipus: 'trans', scope: 'regio', target: '', q: 'P5', origen: 'Presentació AEA 2026 (accions 2027)' }
   ];
+  // Fitxa tècnica oficial dels estudis incrustats (editable a «Objectius i configuració»)
+  var DEFAULT_FITXA = { AP: { 2026: { enquestes: '33.777', minUp: '80 (per ABS)', camp: 'setembre 2026, formulari web per SMS' } } };
+  function fitxaDefaults(id, c) { var d = DEFAULT_FITXA[id] || {}; Object.keys(d).forEach(function (y) { if (!c.fitxa[y]) c.fitxa[y] = Object.assign({}, d[y]); }); }
   var N_EST = 80; // mida mínima per unitat mostral del disseny CatSalut, quan no hi ha n real
   var PALETTE = ['#4f7cac', '#c0697a', '#5f9e74', '#d9925a', '#8a73b0', '#4f9c9e', '#a08778', '#7383c4', '#a7a85a', '#c97b62'];
   var ACTION_TYPES = ['Accés i organització', 'Coordinació AP–AE', 'Continuïtat i comprensió', 'Confort i espais', 'Tracte i comunicació', 'Altres'];
@@ -60,7 +66,7 @@
   /* ---------- Estat ---------- */
   function freshState() {
     var studies = {};
-    STUDIES.forEach(function (s) { studies[s.id] = { cpr: (DEFAULT_CPR[s.id] || []).slice(), noncomp: (DEFAULT_NONCOMP[s.id] || []).slice(), fitxa: {} }; });
+    STUDIES.forEach(function (s) { studies[s.id] = { cpr: (DEFAULT_CPR[s.id] || []).slice(), noncomp: (DEFAULT_NONCOMP[s.id] || []).slice(), fitxa: {} }; fitxaDefaults(s.id, studies[s.id]); });
     return {
       version: 2, records: {}, centres: {}, questions: {},
       config: { studies: studies, thr: { red: 0.75, green: 0.90, red101: 7.5, green101: 9, diff: 0.05, diff101: 0.5 }, frames: { c: true, s: true, r: true } },
@@ -75,6 +81,7 @@
       var c = st.config.studies[id];
       if (c.noncomp == null) c.noncomp = (DEFAULT_NONCOMP[id] || []).slice();
       if (!c.fitxa) c.fitxa = {};
+      fitxaDefaults(id, c);
       if (c.trans && c.trans.length) {
         var ys = Object.keys(st.records).filter(function (k) { return k.indexOf(id + '|') === 0; }).map(function (k) { return +k.split('|')[1]; });
         var cy = ys.length ? Math.min.apply(null, ys) : new Date().getFullYear();
@@ -881,7 +888,8 @@
       cols.forEach(function (c) {
         var a = val(s, y, c.key, q), ds = yrs.map(function (yy) { return { y: yy, d: comparable(s, q) && a != null && val(s, yy, c.key, q) != null ? a - val(s, yy, c.key, q) : null }; });
         var cl = 'c ' + (c.t === 'ref' ? 'ref ' : '') + (ds.length ? dcls(q, ds[0].d) : '') + (c.t === 'c' ? frameCls(c.key, q) : '');
-        html += '<td class="' + cl + '"><div class="in"><span class="row1"><span class="dot ' + sem(q, a) + '"></span>' + fmt(q, a) + '</span>' +
+        var ro = c.key !== 'CAT' ? rec(s, y, c.key, q) : null, so = ro && ro.sc ? '<b class="sig-off ' + (ro.sc === '+' ? 'up' : 'down') + '" title="Diferència estadísticament significativa respecte a Catalunya (informe oficial CatSalut)">' + (ro.sc === '+' ? '▲' : '▼') + '</b>' : '';
+        html += '<td class="' + cl + '"><div class="in"><span class="row1"><span class="dot ' + sem(q, a) + '"></span>' + fmt(q, a) + so + '</span>' +
           ds.map(function (x) { return '<span class="dd-y">' + (yrs.length > 1 ? '<i>' + String(x.y).slice(2) + '</i> ' : '') + dspan(q, x.d) + '</span>'; }).join('') + '</div></td>';
       });
       html += '</tr>';
@@ -889,6 +897,7 @@
     html += '</tbody></table></div>' +
       '<div class="legend" style="margin-top:10px"><span><span class="dot g"></span> ≥ 90% (satisfacció ≥ 9)</span><span><span class="dot a"></span> 75–89,9% (7,5–8,9)</span><span><span class="dot r"></span> &lt; 75% (&lt; 7,5)</span>' +
       '<span><span class="sw" style="background:var(--tint-up)"></span>Millora rellevant vs ' + (yrs[0] || '–') + '</span><span><span class="sw" style="background:var(--tint-down)"></span>Empitjorament rellevant</span>' +
+      (K.some(function (k) { return Q.some(function (q) { var r = rec(s, y, k, q); return r && r.sc; }); }) ? '<span><b class="sig-off up">▲</b><b class="sig-off down">▼</b> Significativament per sobre / per sota de Catalunya (oficial)</span>' : '') +
       '<span><span class="sw" style="box-shadow:inset 0 0 0 2px var(--sem-r)"></span>Pitjor del centre</span><span><span class="sw" style="box-shadow:inset 0 0 0 3px var(--sem-r);outline:1px dashed var(--sem-r);outline-offset:-6px"></span>Pitjor del sector</span><span><span class="sw" style="box-shadow:inset 0 0 0 4px var(--sem-r)"></span>▼ Pitjor de la selecció</span><span>(en verd, el millor)</span></div>' +
       '<div style="margin-top:8px">' + sigNote(s) + '</div>';
     el.innerHTML = html;
@@ -987,12 +996,14 @@
     }
     var nRed = m.qs.filter(function (q) { return sem(q, val(s, y, k, q)) === 'r'; }).length, nQ = m.qs.filter(function (q) { return val(s, y, k, q) != null; }).length;
     var tr = p ? transitions(s, [k], m.qs, y, p).byK[k] : null;
+    var noPrev = p && !m.qs.some(function (q) { return val(s, p, k, q) != null; });
+    if (noPrev) tr = null;
     var html = '<div class="ce-head card"><div class="ce-id">' + logo(k, 'xl') + '<div><h3 class="ce-name">' + esc(cfull(k)) + '</h3><div class="kpi-meta">' + esc(c.sector || 'Sense sector') + (c.entitat ? ' · ' + esc(c.entitat) : '') + ' · ' + esc(studyName(s)) + '</div></div></div>' +
       '<div class="field"><label for="ce-sel">Centre</label><select id="ce-sel">' + opts + '</select></div>' +
       '<button type="button" class="btn" id="ce-rep">Informe del centre (HTML)</button></div>' +
       '<div class="grid g4" style="margin-top:14px">' + kpi('P101', 'Satisfacció global ' + y) + kpi('P102', 'Fidelitat ' + y) +
       '<div class="card kpi ' + (nRed ? 'r' : 'g') + '"><span class="kpi-label">Preguntes en àrea de millora</span><span class="kpi-value">' + nRed + ' de ' + nQ + '</span><span class="kpi-meta">' + pct(nRed, nQ) + ' de les preguntes del centre</span></div>' +
-      '<div class="card kpi ' + (tr ? (tr.up >= tr.down ? 'g' : 'r') : '') + '"><span class="kpi-label">Canvis d\'àrea ' + (p ? p + ' → ' + y : '') + '</span><span class="kpi-value">' + (tr ? tr.up + ' ▲  ' + tr.down + ' ▼' : '–') + '</span><span class="kpi-meta">' + (tr ? tr.eq + ' preguntes es mantenen a la mateixa àrea' : 'Cal un any de comparació') + '</span></div></div>';
+      '<div class="card kpi ' + (tr ? (tr.up >= tr.down ? 'g' : 'r') : '') + '"><span class="kpi-label">Canvis d\'àrea ' + (p ? p + ' → ' + y : '') + '</span><span class="kpi-value">' + (tr ? tr.up + ' ▲  ' + tr.down + ' ▼' : '–') + '</span><span class="kpi-meta">' + (tr ? tr.eq + ' preguntes es mantenen a la mateixa àrea' : noPrev ? 'El centre no té dades del ' + p : 'Cal un any de comparació') + '</span></div></div>';
     // Comparatiu d'anys
     html += '<div class="block" style="margin-top:18px"><h3 class="sec-h">Comparatiu dels anys</h3><div class="tscroll"><table class="t"><thead><tr><th>Pregunta</th>' + years.map(function (yy) { return '<th class="v">' + yy + '</th>'; }).join('') +
       (p ? '<th class="v">Dif. ' + y + '−' + p + '</th><th>Lectura</th>' : '') + '<th class="v">Catalunya ' + y + '</th></tr></thead><tbody>' +
@@ -1515,19 +1526,28 @@
       $('#bk-tpl').onclick = downloadTemplate;
       $('#bk-reset').onclick = function () {
         $('#cfg-confirm').innerHTML = '<div class="confirm">Es perdran totes les càrregues, la configuració i les accions. Exporta abans una còpia si les vols conservar. <button type="button" class="btn sm danger" id="rs-yes">Restaurar</button><button type="button" class="btn sm" id="rs-no">Cancel·lar</button></div>';
-        $('#rs-yes').onclick = function () { S = freshState(); loadDefault(); invalidate(); save(); renderCfg(); toast('Dades inicials restaurades (AEA 2026)'); };
+        $('#rs-yes').onclick = function () { S = freshState(); loadDefault(); invalidate(); save(); renderCfg(); toast('Dades inicials restaurades (AEA 2026 i Atenció primària 2026)'); };
         $('#rs-no').onclick = function () { $('#cfg-confirm').innerHTML = ''; };
       };
     }
   }
 
   /* ---------- Dades incrustades (AEA 2026 vs 2024) ---------- */
-  function loadDefault() {
-    var d = window.PL_DEFAULT;
-    if (!d) return;
+  function defaults() { var d = window.PL_DEFAULT; return !d ? [] : Array.isArray(d) ? d : [d]; }
+  function loadOne(d) {
     var sel = {}; d.parsed.sheets.forEach(function (sh) { sel[sh.name] = true; });
     mergeParsed(d.study, d.parsed, sel);
     S.loads[S.loads.length - 1].file += ' (incrustat)';
+  }
+  function loadDefault() { defaults().forEach(loadOne); }
+  // Afegeix els estudis incrustats nous a un estat desat que encara no els té (no toca res del que ja hi ha)
+  function addMissingDefaults() {
+    var n = 0;
+    defaults().forEach(function (d) {
+      var has = Object.keys(S.records).some(function (k) { return k.indexOf(d.study + '|') === 0; });
+      if (!has) { loadOne(d); n++; }
+    });
+    return n;
   }
 
   /* ---------- Informe estàtic per al comitè ---------- */
@@ -1612,7 +1632,7 @@
     UI.sub = lsGet('plaensa-sub') || 'resum';
     document.addEventListener('click', function (e) { if (!e.target.closest('.fbar details.dd')) $all('.fbar details.dd[open]').forEach(function (d) { d.open = false; UI.openDD = ''; }); });
     DB.get('state').then(function (st) {
-      if (st && st.records && Object.keys(st.records).length) { S = migrate(Object.assign(freshState(), st)); save(); }
+      if (st && st.records && Object.keys(st.records).length) { S = migrate(Object.assign(freshState(), st)); addMissingDefaults(); save(); }
       else { loadDefault(); save(); }
     }).catch(function () { loadDefault(); }).then(function () {
       invalidate();

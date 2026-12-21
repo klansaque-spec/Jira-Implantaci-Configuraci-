@@ -393,3 +393,6 @@ details.qlist { font-size: 12px; margin-bottom: 8px; } details.qlist ul { margin
 .ov-big small { font-size: 16px; color: var(--muted); font-weight: 600; }
 .picklist label { align-items: flex-start; }
 @media (max-width: 640px) { .dd > summary { min-width: 140px; } .lg.xl { width: 96px; height: 48px; } }
+/* Significació oficial respecte a Catalunya (informe CatSalut) */
+.sig-off{font-size:.72em;margin-left:3px;font-weight:700;vertical-align:1px}
+.sig-off.up{color:var(--sem-g)}.sig-off.down{color:var(--sem-r)}

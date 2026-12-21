@@ -143,21 +143,33 @@
     if (!hasN) note(ft, 'Els fitxers no inclouen mida mostral ni intervals de confiança: les diferències indiquen rellevància, no significació estadística.');
 
     // Satisfacció i fidelitat per centre (sense mitjanes)
-    var sf = slide('Satisfacció i Fidelitat ' + y + ' per centre', 'Centres i Catalunya');
-    ['P101', 'P102'].forEach(function (q, i) {
+    // Fins a 24 centres: un sol full amb els dos indicadors. Amb més (p. ex. 92 ABS), un full per indicador i bloc de centres.
+    var CH = 24, many = K.length > CH, sf = null;
+    ['P101', 'P102'].forEach(function (q, qi) {
       var conv = function (v) { return v == null ? 0 : (q === 'P101' ? v : v * 100); };
       var ks = K.slice().sort(function (a, b) { return (c.val(s, y, b, q) || 0) - (c.val(s, y, a, q) || 0); });
-      var labels = ['Catalunya'].concat(ks.map(function (k) { return c.cname(k); }));
-      var series = [{ name: String(y), labels: labels, values: [c.val(s, y, 'CAT', q)].concat(ks.map(function (k) { return c.val(s, y, k, q); })).map(conv) }];
-      if (p) series.push({ name: String(p), labels: labels, values: [c.val(s, p, 'CAT', q)].concat(ks.map(function (k) { return c.val(s, p, k, q); })).map(conv) });
-      var x = 0.5 + i * 6.3;
-      sf.addShape(pptx.shapes.ROUNDED_RECTANGLE, { x: x, y: 1.25, w: 6.03, h: 5.2, fill: { color: BG }, line: { color: LINE, width: 0.75 }, rectRadius: 0.08 });
-      sf.addText(q === 'P101' ? 'Satisfacció global (0–10)' : 'Fidelitat (% que continuaria venint)', { x: x + 0.2, y: 1.35, w: 5.6, h: 0.45, fontSize: 14, bold: true, color: INK, fontFace: FONT });
-      sf.addChart(pptx.charts.BAR, series, {
-        x: x + 0.1, y: 1.8, w: 5.83, h: 4.6, barDir: 'bar', barGrouping: 'clustered', barGapWidthPct: 40, chartColors: [ACCENT, PREV],
-        showValue: true, dataLabelFormatCode: q === 'P101' ? '0.00' : '0.0', dataLabelFontSize: 8, dataLabelColor: INK, valAxisMinVal: q === 'P101' ? 5 : 50, valAxisMaxVal: q === 'P101' ? 10 : 100,
-        showLegend: !!p, legendPos: 'b', legendFontSize: 10, legendColor: MUTED, catAxisLabelFontSize: 9, catAxisLabelColor: INK, catAxisOrientation: 'maxMin', valAxisLabelFontSize: 9, valAxisLabelColor: MUTED,
-        valGridLine: { color: 'E4E7EC', size: 0.5 }, catAxisLineShow: false, valAxisLineShow: false
+      var prevOk = p && ks.some(function (k) { return c.val(s, p, k, q) != null; });
+      var title = q === 'P101' ? 'Satisfacció global (0–10)' : 'Fidelitat (% que continuaria venint)';
+      var size = many ? Math.ceil(ks.length / Math.ceil(ks.length / CH)) : ks.length, chunks = [];
+      for (var i = 0; i < ks.length; i += size) chunks.push(ks.slice(i, i + size));
+      var sl = null;
+      chunks.forEach(function (ch, ci) {
+        var pos = many ? ci % 2 : qi;
+        if (many && pos === 0) sl = slide(title + ' ' + y + ' per centre' + (chunks.length > 2 ? ' (' + (Math.floor(ci / 2) + 1) + '/' + Math.ceil(chunks.length / 2) + ')' : ''), 'Ordenat de més a menys');
+        if (!many && !sf) sf = slide('Satisfacció i Fidelitat ' + y + ' per centre', 'Centres i Catalunya');
+        if (!many) sl = sf;
+        var labels = ['Catalunya'].concat(ch.map(function (k) { return c.cname(k); }));
+        var series = [{ name: String(y), labels: labels, values: [c.val(s, y, 'CAT', q)].concat(ch.map(function (k) { return c.val(s, y, k, q); })).map(conv) }];
+        if (prevOk) series.push({ name: String(p), labels: labels, values: [c.val(s, p, 'CAT', q)].concat(ch.map(function (k) { return c.val(s, p, k, q); })).map(conv) });
+        var x = 0.5 + pos * 6.3;
+        sl.addShape(pptx.shapes.ROUNDED_RECTANGLE, { x: x, y: 1.25, w: 6.03, h: 5.2, fill: { color: BG }, line: { color: LINE, width: 0.75 }, rectRadius: 0.08 });
+        sl.addText(many ? 'Posicions ' + (ci * size + 1) + '–' + (ci * size + ch.length) + ' de ' + ks.length : title, { x: x + 0.2, y: 1.35, w: 5.6, h: 0.45, fontSize: 14, bold: true, color: INK, fontFace: FONT });
+        sl.addChart(pptx.charts.BAR, series, {
+          x: x + 0.1, y: 1.8, w: 5.83, h: 4.6, barDir: 'bar', barGrouping: 'clustered', barGapWidthPct: 40, chartColors: prevOk ? [ACCENT, PREV] : [ACCENT],
+          showValue: true, dataLabelFormatCode: q === 'P101' ? '0.00' : '0.0', dataLabelFontSize: 8, dataLabelColor: INK, valAxisMinVal: q === 'P101' ? 5 : 50, valAxisMaxVal: q === 'P101' ? 10 : 100,
+          showLegend: !!prevOk, legendPos: 'b', legendFontSize: 10, legendColor: MUTED, catAxisLabelFontSize: many ? 8 : 9, catAxisLabelColor: INK, catAxisOrientation: 'maxMin', valAxisLabelFontSize: 9, valAxisLabelColor: MUTED,
+          valGridLine: { color: 'E4E7EC', size: 0.5 }, catAxisLineShow: false, valAxisLineShow: false
+        });
       });
     });
 
